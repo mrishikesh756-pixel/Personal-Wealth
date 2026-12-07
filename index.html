@@ -1,5 +1,3 @@
-const SUPABASE_URL = "https://huymqgvgairjrijxwjfn.supabase.co";
-const SUPABASE_KEY = "sb_publishable_vFGUjE7x4B7VtyIIj0J5ug_zk895rOV";
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -138,8 +136,9 @@ label input,label select{display:block;width:100%;margin-top:5px;padding:12px 14
    Paste your Supabase project values here (Project Settings -> API).
    The anon/publishable key is safe to publish: Row Level Security keeps every user's data private.
    If left empty, the app asks for them on first open and remembers them in this browser. */
-const SUPABASE_URL = "";
-const SUPABASE_KEY = "";
+const SUPABASE_URL = "https://huymqgvgairjrijxwjfn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_vFGUjE7x4B7VtyIIj0J5ug_zk895rOV";
+const LOGIN_DOMAIN = "personal.local"; // typing "rishi" logs in as rishi@personal.local
 /* ================================ */
 
 const $ = s => document.querySelector(s);
@@ -196,7 +195,7 @@ async function init() {
   start();
 }
 async function start() {
-  if (!user) return showAuth('in');
+  if (!user) return showAuth();
   $('#app').innerHTML = '<div class="spin">Loading your data…</div>';
   try { await loadAll(); } catch (e) { return fatal(e); }
   render();
@@ -232,24 +231,17 @@ function showConfig() {
     localStorage.setItem('wt_cfg', JSON.stringify({ url, key })); location.reload();
   };
 }
-function showAuth(mode) {
-  const up = mode === 'up';
-  $('#app').innerHTML = `<div class="auth"><div class="logo">📈</div><h1>${up ? 'Create account' : 'Welcome back'}</h1>
+function showAuth() {
+  $('#app').innerHTML = `<div class="auth"><div class="logo">📈</div><h1>Welcome back</h1>
   <p>Your personal wealth &amp; expense tracker. Private, synced across your devices.</p>
-  <form id="af"><label>Email<input id="ae" type="email" autocomplete="email" required></label>
-  <label>Password<input id="ap" type="password" minlength="6" autocomplete="${up ? 'new-password' : 'current-password'}" required></label>
-  <button class="btn primary" id="ab">${up ? 'Sign up' : 'Sign in'}</button></form>
-  <div class="sw">${up ? 'Already have an account?' : 'New here?'} <a href="#" id="asw">${up ? 'Sign in' : 'Create account'}</a></div></div>`;
-  $('#asw').onclick = e => { e.preventDefault(); showAuth(up ? 'in' : 'up'); };
+  <form id="af"><label>Username<input id="ae" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="rishi" required></label>
+  <label>Password<input id="ap" type="password" autocomplete="current-password" required></label>
+  <button class="btn primary" id="ab">Sign in</button></form></div>`;
   $('#af').onsubmit = async e => {
     e.preventDefault(); const b = $('#ab'); b.disabled = true;
-    const creds = { email: $('#ae').value.trim(), password: $('#ap').value };
-    try {
-      if (up) {
-        const { data, error } = await sb.auth.signUp(creds); if (error) throw error;
-        if (!data.session) { toast('Check your email to confirm, then sign in'); showAuth('in'); }
-      } else { const { error } = await sb.auth.signInWithPassword(creds); if (error) throw error; }
-    } catch (er) { toast(er.message, true); b.disabled = false; }
+    let id = $('#ae').value.trim().toLowerCase(); if (!id.includes('@')) id += '@' + LOGIN_DOMAIN;
+    try { const { error } = await sb.auth.signInWithPassword({ email: id, password: $('#ap').value }); if (error) throw error; }
+    catch (er) { toast(/invalid login/i.test(er.message) ? 'Wrong username or password' : er.message, true); b.disabled = false; }
   };
 }
 
